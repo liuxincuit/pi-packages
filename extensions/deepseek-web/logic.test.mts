@@ -12,6 +12,7 @@ import {
 	formatFetchOutput,
 	formatSearchOutput,
 	MAX_FETCH_CONTENT_CHARS,
+	MAX_OUTPUT_CHARS,
 	MAX_QUERY_CHARS,
 	mergeItems,
 	normalizeDomain,
@@ -379,6 +380,39 @@ test("formatFetchOutput 对超长正文截断并附提示", () => {
 test("formatFetchOutput 渲染错误行", () => {
 	const out = formatFetchOutput([{ url: "https://example.com", title: "", content: "", error: "DeepSeek error 404: nope" }]);
 	assert.match(out, /Fetch failed: DeepSeek error 404/);
+});
+
+// —— 总输出上限 ——
+// 单条上限不足以约束总量：4 个 query × 20 条 × (1200 摘要 + 8000 正文) 能到 74 万字符。
+
+test("formatSearchOutput 把总量收口到 MAX_OUTPUT_CHARS 并附提示", () => {
+	const huge = Array.from({ length: 4 }, (_, q) => ({
+		query: `q${q}`,
+		error: null,
+		items: Array.from({ length: 20 }, (_, i) =>
+			item({ url: `https://example.com/${q}/${i}`, summary: "摘".repeat(1200), content: "正".repeat(8000) }),
+		),
+	}));
+	const out = formatSearchOutput(huge, true);
+	assert.ok(out.length < MAX_OUTPUT_CHARS + 300, `输出 ${out.length} 字符，超过总上限`);
+	assert.match(out, /Output truncated at 60000 characters/);
+});
+
+test("formatFetchOutput 把总量收口到 MAX_OUTPUT_CHARS 并附提示", () => {
+	const huge = Array.from({ length: 10 }, (_, i) => ({
+		url: `https://example.com/${i}`,
+		title: `页面 ${i}`,
+		content: "x".repeat(MAX_FETCH_CONTENT_CHARS),
+		error: null,
+	}));
+	const out = formatFetchOutput(huge);
+	assert.ok(out.length < MAX_OUTPUT_CHARS + 300, `输出 ${out.length} 字符，超过总上限`);
+	assert.match(out, /Output truncated at 60000 characters/);
+});
+
+test("总输出不超限时不加截断提示", () => {
+	const small = formatFetchOutput([{ url: "https://example.com", title: "", content: "短正文", error: null }]);
+	assert.doesNotMatch(small, /Output truncated/);
 });
 
 // —— 列表归一化 ——

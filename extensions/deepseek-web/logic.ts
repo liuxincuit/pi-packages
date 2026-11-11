@@ -273,6 +273,17 @@ export function filterByDomain(items: readonly SearchItem[], domainFilter: reado
 	});
 }
 
+/**
+ * 把拼好的输出收口到总上限。单条上限拦不住总量：4 个 query × 20 条 ×
+ * (1200 摘要 + 8000 正文) 实测 74 万字符，足够把上下文吃光，所以这里再兜一层。
+ * 截断提示本身不算进上限——它是给模型的可操作指令，不是正文。
+ */
+function capOutput(output: string): string {
+	const clamped = clampChars(output, MAX_OUTPUT_CHARS);
+	if (!clamped.truncated) return output;
+	return `${clamped.text}\n\n(Output truncated at ${MAX_OUTPUT_CHARS} characters. Lower numResults, narrow the query, or fetch fewer URLs for the full text.)`;
+}
+
 /** 渲染搜索结果。多个 query 各自成节，单条结果形如：
  *
  *     ### 标题
@@ -311,7 +322,7 @@ export function formatSearchOutput(results: readonly SearchQueryResult[], includ
 		sections.push(lines.join("\n").trimEnd());
 	}
 	if (sections.length === 0) return "No results.";
-	return sections.join("\n\n");
+	return capOutput(sections.join("\n\n"));
 }
 
 /**
@@ -340,7 +351,7 @@ export function formatFetchOutput(results: readonly FetchResult[]): string {
 		sections.push(lines.join("\n").trimEnd());
 	}
 	if (sections.length === 0) return "No URLs.";
-	return sections.join("\n\n");
+	return capOutput(sections.join("\n\n"));
 }
 
 /** 归一化 query 列表：去空、去重、限条数，保持顺序。 */

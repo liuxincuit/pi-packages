@@ -60,6 +60,7 @@ DeepSeek 的两个端点各 5 QPS（账户级、互相独立），所以多 quer
 | `MAX_SUMMARY_CHARS` | 1200 | 每条结果的摘要；服务端标称 600-800，实测能到 2600+ |
 | `MAX_ITEM_CONTENT_CHARS` | 8000 | `includeContent` 时每条结果的正文 |
 | `MAX_FETCH_CONTENT_CHARS` | 30000 | 每个 URL 的抓取正文，超出附一行截断提示 |
+| `MAX_OUTPUT_CHARS` | 60000 | 单次工具输出的总量上限；超出时截断并附一行可操作提示（提示本身不计入） |
 | `MAX_QUERY_CHARS` | 128 | 服务端硬限制 |
 
 ## 配置
