@@ -98,6 +98,7 @@ pi install .
 | `compact-tools/` | 覆盖内置 `read`/`bash`/`edit`/`write` 的紧凑渲染，附 bash 默认超时与 `.env` 注入 |
 | `costtime/` | working 行显示每轮耗时，结束后写入对话流 |
 | `deepseek-web/` | 用 DeepSeek Search/Fetch API 提供 `web_search` 与 `web_fetch` |
+| `excalidraw/` | 生成可离线拖动编辑的 Excalidraw 图，产出 `.excalidraw` + HTML |
 | `fix-nul-redirect/` | 把 bash 命令里的 `> nul` 改写成 `> /dev/null` |
 | `inject-model-name/` | 把当前模型名注入系统提示 |
 | `model-profiles/` | `/profile` 按会话切换一组资源与系统提示 |
@@ -124,6 +125,7 @@ pi install .
 |---|---|
 | `skills/pi-extension-dev/` | pi 扩展开发与验证的流程 |
 | `skills/codegraph/` | CodeGraph 查询技能的说明 |
+| `skills/excalidraw/` | 教模型用 `excalidraw` 工具画图与增量改图 |
 | `prompts/prompt_init.md` 等 4 个 | 提示词模板 |
 
 ## 本地开发
