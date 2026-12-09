@@ -73,8 +73,8 @@ const EdgeSchema = Type.Object({
 });
 
 const ExcalidrawParams = Type.Object({
-	action: Type.Union([Type.Literal("create"), Type.Literal("patch"), Type.Literal("read")], {
-		description: "create 全量生成；patch 按 id 增量改；read 读回当前状态",
+	action: Type.Union([Type.Literal("create"), Type.Literal("patch"), Type.Literal("read"), Type.Literal("render")], {
+		description: "create 全量生成；patch 按 id 增量改；read 读回当前状态；render 只重建 HTML 不改元素",
 	}),
 	name: Type.String({ description: "图表名，决定文件名，例如 架构图" }),
 	dir: Type.Optional(
@@ -527,6 +527,20 @@ export default function excalidrawExtension(pi: ExtensionAPI) {
 							type: "text",
 							text: `${sceneName}（${scene.elements.length} 个元素）\n${summarize(scene.elements)}\n\n完整数据在 ${sceneFile}`,
 						},
+					],
+				};
+			}
+
+			if (params.action === "render") {
+				const scene = readScene(sceneFile);
+				if (!scene) {
+					return { content: [{ type: "text", text: `还没生成过 ${sceneFile}` }], isError: true };
+				}
+				fs.mkdirSync(outDir, { recursive: true });
+				fs.writeFileSync(htmlFile, renderHtml(sceneName, scene), "utf8");
+				return {
+					content: [
+						{ type: "text", text: `已重建 ${htmlFile}（${scene.elements.length} 个元素，元素未改动）` },
 					],
 				};
 			}
