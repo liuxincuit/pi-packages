@@ -13,6 +13,7 @@ import { Type } from "typebox";
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
+import { COLOR_NAMES, NODE_TYPES, PALETTE, validateNodeEnums } from "./logic.ts";
 
 const ASSETS_DIR = fileURLToPath(new URL("./assets", import.meta.url));
 // 直接引用插件内的引擎，不往输出目录复制：file:// 下 script 跨目录加载可用。
@@ -21,16 +22,6 @@ const BUNDLE_URL = pathToFileURL(path.join(ASSETS_DIR, "excalidraw.bundle.js")).
 const ASSET_BASE_URL = pathToFileURL(ASSETS_DIR).href + "/";
 /** 默认输出目录，相对 cwd。用户可传 dir 覆盖，但不得跳呪 cwd。 */
 const DEFAULT_OUT_DIR = ".tmp/diagrams";
-
-/** Excalidraw 官方配色：backgroundColor / strokeColor 成对使用。 */
-const PALETTE: Record<string, { fill: string; stroke: string }> = {
-	blue: { fill: "#a5d8ff", stroke: "#1971c2" },
-	green: { fill: "#b2f2bb", stroke: "#2f9e44" },
-	yellow: { fill: "#ffec99", stroke: "#f08c00" },
-	red: { fill: "#ffc9c9", stroke: "#e03131" },
-	violet: { fill: "#d0bfff", stroke: "#7048e8" },
-	gray: { fill: "#ced4da", stroke: "#495057" },
-};
 
 const DEFAULT_FONT_SIZE = 16;
 const PADDING_X = 32;
@@ -44,21 +35,12 @@ const COLS = 3;
 const NodeSchema = Type.Object({
 	id: Type.Optional(Type.String({ description: "稳定 id，patch 靠它定位；省略则用 label 生成" })),
 	label: Type.String({ description: "节点文字" }),
-	type: Type.Optional(
-		Type.Union([Type.Literal("rect"), Type.Literal("ellipse"), Type.Literal("diamond"), Type.Literal("text")], {
-			description: "形状，默认 rect",
-		}),
-	),
+	type: Type.Optional(Type.String({ description: `形状，可选 ${NODE_TYPES.join(" / ")}，默认 rect` })),
 	x: Type.Optional(Type.Number({ description: "左上角 x，省略则自动布局" })),
 	y: Type.Optional(Type.Number({ description: "左上角 y，省略则自动布局" })),
 	w: Type.Optional(Type.Number({ description: "宽度，省略按文字长度估" })),
 	h: Type.Optional(Type.Number({ description: "高度，省略按文字长度估" })),
-	color: Type.Optional(
-		Type.Union(
-			[Type.Literal("blue"), Type.Literal("green"), Type.Literal("yellow"), Type.Literal("red"), Type.Literal("violet"), Type.Literal("gray")],
-			{ description: "配色，默认 blue" },
-		),
-	),
+	color: Type.Optional(Type.String({ description: `配色，可选 ${COLOR_NAMES.join(" / ")}，默认 blue` })),
 });
 
 const EdgeSchema = Type.Object({
@@ -90,7 +72,7 @@ const ExcalidrawParams = Type.Object({
 type DslNode = {
 	id?: string;
 	label: string;
-	type?: "rect" | "ellipse" | "diamond" | "text";
+	type?: string;
 	x?: number;
 	y?: number;
 	w?: number;
@@ -547,6 +529,11 @@ export default function excalidrawExtension(pi: ExtensionAPI) {
 
 			if (!params.nodes || params.nodes.length === 0) {
 				return { content: [{ type: "text", text: "nodes 不能为空" }], isError: true };
+			}
+
+			const enumError = validateNodeEnums(params.nodes);
+			if (enumError) {
+				return { content: [{ type: "text", text: enumError }], isError: true };
 			}
 
 			fs.mkdirSync(outDir, { recursive: true });
