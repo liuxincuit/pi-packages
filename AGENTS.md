@@ -13,7 +13,7 @@ openspec/                    # OpenSpec 规格与变更记录（必须在仓库�
 package.json                 # 包定义 + pi 字段 + files 白名单
 ```
 
-目前 17 个扩展，清单在 `README.md`。
+目前 20 个扩展，清单在 `README.md`。
 
 ## 扩展约定
 

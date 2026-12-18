@@ -18,7 +18,7 @@ pi install .
 
 ## 只装其中一部分
 
-整包默认全开，18 个扩展都加载。不想要其中几个有两种做法。
+整包默认全开，20 个扩展都加载。不想要其中几个有两种做法。
 
 ### 改 settings.json
 
@@ -84,7 +84,7 @@ pi install .
 }
 ```
 
-### 扩展（18 个）
+### 扩展（20 个）
 
 每个扩展一个目录，入口固定是 `index.ts`；辅助模块放在同一目录，`extensions/` 的一层子目录只认 `index.ts`，所以辅助文件不会被误当扩展加载。
 
@@ -108,6 +108,7 @@ pi install .
 | `rules-context/` | 按文件路径注入规则 |
 | `skill-manager/` | `/skills` 管理与用量统计（数据目录固定 `pi-skills`） |
 | `subdir-context/` | 读取文件时自动加载该文件所在子目录的 `AGENTS.md` |
+| `tps/` | footer 扩展状态行显示轮数、平均输出速度（TPS）与累计 token，按会话分支持久化 |
 | `tree-summaries/` | 把「回到会话树开头 + 留下上下文」做成 `/tree:<名字>` 预设 |
 
 每个目录下有自己的 `README.md`，写清了配置、调试步骤和陷阱。
@@ -134,7 +135,7 @@ pi install .
 
 ```bash
 npm test                       # 纯逻辑单测（Node >= 22）
-node .tmp/verify-kit.mjs 18    # 用 pi 自己的包管理器 + loader 全量加载，核对 18 个扩展
+node .tmp/verify-kit.mjs 20    # 用 pi 自己的包管理器 + loader 全量加载，核对 20 个扩展
 ```
 
 `verify-kit.mjs` 用隔离的临时 `settings.json`，不动真实配置，判据是 `reduce errors` 与 `load errors` 都为空、且扩展数等于预期。
