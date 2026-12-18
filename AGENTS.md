@@ -84,9 +84,10 @@ npm publish --registry=https://registry.npmjs.org/
 2. `npm pack --dry-run` 看文件清单，确认没漏运行时文件、也没混进 `*.test.mts` 或开发资产
 3. 用隔离 settings 加载一次预期数量的扩展
 
-时序参考（2026-10 实测，0.1.1）：`npm publish` 后 npmjs 约 2.5 分钟可查，期间 `npm view`
-可能返回旧版本；npmmirror 本次在 npmjs 可查时已经同步。所以发布后不要立刻 `pi install`，
-先轮询 `npm view @liuxincuit/pi-kit version`（npmjs 与 npmmirror 各查一次）。
+时序参考：`0.1.1`（2026-10 实测）npmjs 约 2.5 分钟可查；`0.2.0`（2026-12 实测）npmjs 约 2 分钟可查，
+npmmirror 又滞后约 1 分钟。期间 `npm view` 可能返回旧版本，所以发布后不要立刻 `pi install`：
+先轮询 `npm view @liuxincuit/pi-kit version`，**npmjs 与 npmmirror 都查到新版本**后再通知
+`pi update --extensions`。
 
 ## 数据目录
 
@@ -105,3 +106,7 @@ npm publish --registry=https://registry.npmjs.org/
 - 只提交自己修改的文件；不要提交 `node_modules`、`.tmp`、`.smoke-build`、`.pi`（会话输入历史）。
 - 切勿提交 API Token、密钥或凭证。
 - 更新已发布版本时保持向后兼容，或明确记录破坏性变更。
+
+## 项目约定（由 retrospective 管理）
+
+- 面向用户的界面/状态文案用中文（如 `token/秒`、`已输出`），不要直接拿 `TTFT`、`tok/s` 这类英文缩写当状态文案。

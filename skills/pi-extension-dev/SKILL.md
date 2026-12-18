@@ -34,6 +34,15 @@ pi 扩展开发与验证参考。扩展代码位于 `packages/<name>/`（pi-pack
 
 这几条组合起来即完整的「阶段交接」模式：工具落盘一个待执行 entry → `agent_settled` 里派发内部命令 → 命令里切分支 + 注入 prompt，并按分支重算工具显隐。
 
+## 会话持久化与分支
+
+扩展需要按分支统计/恢复状态（如按会话累计 TPS）时的四条时序与 API 事实：
+
+- **`getEntries()` ≠ 当前分支**：`ctx.sessionManager.getEntries()` 返回会话文件里的全部条目（append-only，含 `/tree` 回退掉的旧分支）；按当前分支统计必须用 `ctx.sessionManager.getBranch()`（默认从当前 leaf 沿 `parentId` 回溯到 root）。反过来，像「跨分支防重复消费」这种需要看全量历史的场景才用 `getEntries()`。
+- **`message_end` 扩展事件先于 pi 持久化该消息**：在 `message_end` handler 里 `pi.appendEntry()` 写出的 custom entry 会成为该消息在 session 树里的 **parent**（回退到这条消息时它已计入；回退到它之前的 user 消息则不计入）。
+- **`/reload` 会触发 `session_start`（`reason: "reload"`）**，TUI 同时调 `resetExtensionUI()` 清空全部扩展状态。想跨 reload 恢复状态，在 `session_start` 里从 entries 读，不要依赖内存变量。
+- **`session_tree` 在新 leaf 生效后触发**（带 `newLeafId` / `oldLeafId`），适合用 `getBranch()` 重算分支相关状态。
+
 ## 验证（仓库无 node_modules）
 
 **版本对齐**：类型与 API 以实际运行的 pi 包为准——`pi --version` 看版本，`"$(npm root -g)/@earendil-works/pi-coding-agent"/dist/**/*.d.ts` 看类型定义。用新 API 前先确认该版本有对应字段，否则要么编译不过，要么被迫 cast 把真问题掩盖掉。
@@ -123,6 +132,8 @@ pi -p --no-extensions -e /abs/path/extensions/foo.ts --session-dir .tmp/s1 "只�
 ```
 
 - `-p`（print）模式 `hasUI = false`，`ctx.ui.notify`/`setStatus` 什么都不做，验不了 UI 提示。要验就用 **RPC 模式**：`pi --mode rpc`，stdin 发 `{"id":"r1","type":"prompt","message":"..."}`，stdout 上能抓到 `extension_ui_request`（`notify` / `setStatus` / `setWidget`…）——与 TUI 同源。
+  - **字段名**：`setStatus` 用 `statusKey` / `statusText`（不是 `key` / `text`；读错只会得到 undefined）。
+  - 最小跑法：`pi --mode rpc --no-extensions -e <扩展入口绝对路径> --session-dir <隔离目录> --approve`；等 ~2.5 秒后向 stdin 写 `{"id":"p1","type":"prompt","message":"只回复：ok"}`；按行读 stdout JSON，过滤 `type === "extension_ui_request" && method === "setStatus"` 收集 `statusText`，收到 `agent_settled` 后 kill 子进程。
 - 项目级 `.pi/` 配置只在 `isProjectTrusted()` 为真时生效；非交互运行要加 `--approve`，否则项目配置被静默忽略（症状：改了配置“没生效”）。
 - 记得 `--no-extensions`（关掉其他扩展，`-e` 仍生效），否则测出来的工具/技能集里混着别人的东西。
 
