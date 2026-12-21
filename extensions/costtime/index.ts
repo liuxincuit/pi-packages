@@ -1,7 +1,8 @@
 // costtime.ts — 每轮耗时显示插件
 //
 // 运行中：输入框里的 working 行显示 `Working 1m 12s`，每秒刷新
-// 结束：往会话追加一条 custom entry，在对话流里渲染成 `Worked 1h 15m 3s`
+// 结束：往会话追加一条 custom entry，在对话流里渲染成
+//       `Worked 1h 15m 3s · 2026-09-13 14:32:05`（完成时刻来自 entry.timestamp）
 //
 // 计时口径是整个用户轮次：agent_start → agent_before_settle（含工具执行、重试、
 // 自动继续）。中途 agent_end 不停表——它之后可能还有重试或继续，只有 settle
@@ -33,6 +34,15 @@ export function formatDuration(ms: number): string {
 	if (m > 0) parts.push(`${m}m`);
 	if (s > 0 || parts.length === 0) parts.push(`${s}s`);
 	return parts.join(" ");
+}
+
+/** 时间戳 → 本地时间 `YYYY-MM-DD HH:mm:ss`；无效值返回空串。 */
+export function formatTimestamp(timestamp: unknown): string {
+	if (typeof timestamp !== "string") return "";
+	const date = new Date(timestamp);
+	if (Number.isNaN(date.getTime())) return "";
+	const pad = (n: number): string => String(n).padStart(2, "0");
+	return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())} ${pad(date.getHours())}:${pad(date.getMinutes())}:${pad(date.getSeconds())}`;
 }
 
 export default function costtime(pi: ExtensionAPI): void {
@@ -91,6 +101,8 @@ export default function costtime(pi: ExtensionAPI): void {
 	pi.registerEntryRenderer(ENTRY_TYPE, (entry, _options, theme) => {
 		const data = entry.data as { ms?: unknown } | undefined;
 		if (typeof data?.ms !== "number") return undefined;
-		return new Text(theme.fg(COLOR, `Worked ${formatDuration(data.ms)}`), 1, 0);
+		const finishedAt = formatTimestamp(entry.timestamp);
+		const label = `Worked ${formatDuration(data.ms)}`;
+		return new Text(theme.fg(COLOR, finishedAt ? `${label} · ${finishedAt}` : label), 1, 0);
 	});
 }

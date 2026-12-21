@@ -22,11 +22,13 @@ pi install ./packages/costtime
 | 阶段 | 表现 |
 |---|---|
 | agent 运行中 | 输入框里的 working 行显示 `Working 1m 12s`（spinner 照常转），每秒刷新 |
-| 一轮结束 | 在该轮最后一条回复下方追加一条 `Worked 1h 15m 3s`（灰色） |
+| 一轮结束 | 在该轮最后一条回复下方追加一条 `Worked 1h 15m 3s · 2026-09-13 14:32:05`（灰色） |
 
 计时口径是**整个用户轮次**：`agent_start` → `agent_before_settle`，含工具执行、重试、自动继续。中途的 `agent_end` 不停表，因为之后可能还有重试或继续。
 
 耗时按 `NhNmNs` 显示（`formatDuration`，index.ts 里的具名导出），值为 0 的单位省略：`45s`、`1m 5s`、`1h 2m 3s`、`1h`。超过 24 小时不进位到天，直接 `26h 3m`。
+
+耗时后面跟着完成时刻，格式为本地时间的 `YYYY-MM-DD HH:mm:ss`（`formatTimestamp`，同样具名导出）。它直接取 `entry.timestamp`——pi 写入 custom entry 时自动打上的 ISO 时间戳，正好是 settle 边界写入那一刻，所以**数据里不额外存**，旧轮次同样能显示；时间戳缺失或无效时只显示耗时。
 
 结束后写入的是 **custom entry**（`pi.appendEntry` 同类的会话条目），不参与 LLM 上下文——模型看不到这行耗时。`/resume`、`/tree` 回放时历史轮次的耗时照常显示。
 
@@ -39,7 +41,7 @@ pi install ./packages/costtime
 ## 调试
 
 1. 跑一轮带工具的对话：输入框里的 working 行应从 `Working 0s` 逐秒跳到结束，spinner 继续转。
-2. 结束后看对话流：最后一条回复下方应出现同数值的 `Worked Ns`（灰色，过去式，跟运行中的 `Working` 区分开）。
+2. 结束后看对话流：最后一条回复下方应出现同数值的 `Worked Ns · YYYY-MM-DD HH:mm:ss`（灰色，过去式，跟运行中的 `Working` 区分开），时刻应与当前本地时间一致。
 3. 验证工具执行期间仍可见：让模型跑一条耗时命令（如 `sleep 20`），期间 working 行应继续跳。
 4. 验证中断：`Ctrl+C` 打断一轮，working 行应恢复默认文本（`Working`），且该轮仍写入耗时条目。
 5. 验证父子隔离：起一个子代理跑几分钟，父会话的计时不应被子代理的耗时顶掉。
@@ -55,6 +57,8 @@ pi install ./packages/costtime
 **`session_shutdown` 里只清定时器、不碰 UI**：会话被替换时 ctx 可能已经失效，调用 `setWorkingMessage` 会抛错。
 
 **每轮写一条 entry**，会进 session jsonl，`/tree` 视图里能看到这些节点；`/compact` 之后被截断的旧轮次不再渲染耗时。
+
+**完成时刻是 entry 的写入时间**（`entry.timestamp`），不是单独记的停表瞬间，两者相差毫秒级；显示按查看时的本地时区格式化。
 
 **计时精度是秒**，`Math.floor(ms / 1000)`。不足 1 秒的轮次显示 `0s`。秒是 tick 粒度，所以运行中的那行只会在整秒上跳（`1m 5s` → `1m 6s`）。
 
