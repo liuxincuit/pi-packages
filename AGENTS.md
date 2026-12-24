@@ -9,11 +9,12 @@ extensions/<名字>/index.ts   # 一个扩展一个目录，入口固定 index.t
 skills/<名字>/SKILL.md       # 技能
 prompts/*.md                 # 提示词模板
 attic/next-phase/            # 停用扩展，不参与加载
+attic/unused/                # 不再使用的扩展/skill/prompt（按 extensions/、skills/、prompts/ 分目录），不加载、不发布
 openspec/                    # OpenSpec 规格与变更记录（必须在仓库根）
 package.json                 # 包定义 + pi 字段 + files 白名单
 ```
 
-目前 20 个扩展，清单在 `README.md`。
+目前 20 个扩展，清单在 `README.md`。不再使用的扩展、skill、prompt 移到 `attic/unused/` 下对应子目录，不要直接删除；移走后同步更新 `README.md` 的清单与扩展数量。
 
 ## 扩展约定
 
