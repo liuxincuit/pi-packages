@@ -18,7 +18,7 @@ pi install .
 
 ## 只装其中一部分
 
-整包默认全开，21 个扩展都加载。不想要其中几个有两种做法。
+整包默认全开，20 个扩展都加载。不想要其中几个有两种做法。
 
 ### 改 settings.json
 
@@ -38,7 +38,7 @@ pi install .
 }
 ```
 
-结果就是只去掉这两个，其余 15 个照常加载。语法（都实测过）：
+结果就是只去掉这两个，其余 18 个照常加载。语法（都实测过）：
 
 | 写法 | 效果 |
 |---|---|
@@ -84,7 +84,7 @@ pi install .
 }
 ```
 
-### 扩展（21 个）
+### 扩展（20 个）
 
 每个扩展一个目录，入口固定是 `index.ts`；辅助模块放在同一目录，`extensions/` 的一层子目录只认 `index.ts`，所以辅助文件不会被误当扩展加载。
 
@@ -100,7 +100,6 @@ pi install .
 | `deepseek-web/` | 用 DeepSeek Search/Fetch API 提供 `web_search` 与 `web_fetch` |
 | `excalidraw/` | 生成可离线拖动编辑的 Excalidraw 图，产出 `.excalidraw` + HTML |
 | `fix-nul-redirect/` | 把 bash 命令里的 `> nul` 改写成 `> /dev/null` |
-| `inject-model-name/` | 把当前模型名注入系统提示 |
 | `model-profiles/` | `/profile` 按会话切换一组资源与系统提示 |
 | `notify-on-reply/` | Windows 上收到回复时弹系统通知 |
 | `persistent-history/` | 跨 `/reload`、`/new` 和新会话保留输入历史 |
