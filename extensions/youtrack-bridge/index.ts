@@ -375,6 +375,7 @@ export function registerBridge(pi: ExtensionAPI, deps: BridgeDeps = {}): BridgeC
 	pi.registerTool({
 		name: "bridge_reply",
 		label: "YouTrack 回信",
+		exposure: "deferred",
 		description:
 			"向 YouTrack Issue 评论区写入回复（自动附加来源标识信封，防止被对端当成自己发出的消息丢弃）。处理来自 YouTrack 的 task 消息后完成后应调用此工具回写结果。",
 		promptGuidelines: [
@@ -443,6 +444,7 @@ export function registerBridge(pi: ExtensionAPI, deps: BridgeDeps = {}): BridgeC
 	pi.registerTool({
 		name: "bridge_subscribe",
 		label: "订阅 YouTrack Issue",
+		exposure: "deferred",
 		description: "订阅或取消订阅当前 pi 会话对某个 YouTrack Issue 的监听（订阅后该 Issue 的新评论会作为用户消息发来）。",
 		parameters: Type.Object({
 			action: Type.Union([Type.Literal("watch"), Type.Literal("unwatch")], {

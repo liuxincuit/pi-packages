@@ -182,6 +182,7 @@ test("分类与渲染：notice 只通知不注入；task 提示回写、reply �
 	const { items } = classifyComments([c("t", 20, task), c("r", 30, reply)], n.nextCursor, BASE_CTX);
 	const text = renderUserMessage({ issueKey: "DEMO-9", items, includeBackground: false });
 	assert.ok(text.includes("不要只在终端输出结论"));
+	assert.ok(text.includes("tool_search"), "task 模板应提示未加载 bridge_reply 时先搜索工具");
 	assert.ok(text.includes("非必要不再回复"));
 	assert.ok(text.includes("写回 DEMO-9"));
 });

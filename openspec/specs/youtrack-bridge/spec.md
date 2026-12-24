@@ -151,3 +151,14 @@
 #### Scenario: 未配置 baseUrl 不请求并提示
 - **WHEN** `token` 已配置，但配置文件无 `baseUrl` 且未设置环境变量 `YOUTRACK_URL`
 - **THEN** 系统提示需要配置 `baseUrl`（或环境变量 `YOUTRACK_URL`），不发起任何 YouTrack 请求
+
+### Requirement: 桥接工具默认隐藏与按需搜索加载
+`bridge_reply` 与 `bridge_subscribe` 工具 MUST 以非默认激活的延迟暴露方式注册，使它们默认不出现在声明给模型的工具列表中，但可通过宿主的工具搜索能力检索并加载后调用。当模型收到需要回写的任务消息且尚未加载回信工具时，注入指令 MUST 提示其先搜索并加载回信工具。
+
+#### Scenario: 默认不向模型声明桥接工具
+- **WHEN** 会话加载扩展且模型未通过搜索加载工具
+- **THEN** 声明给模型的工具列表中不包含 bridge_reply 与 bridge_subscribe
+
+#### Scenario: 工具搜索后可发现并使用
+- **WHEN** 模型通过工具搜索查询 bridge_reply
+- **THEN** 搜索结果返回该工具并激活它，后续模型调用可直接调用 bridge_reply

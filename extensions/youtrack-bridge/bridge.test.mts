@@ -116,6 +116,13 @@ function peerMsg(msgId: string, kind: "task" | "reply" | "notice" = "task", urge
 	return formatComment({ msgId, from: "peerB", kind, urgent }, `来自对端 ${msgId} 的正文`);
 }
 
+test("工具可见性：bridge_reply 与 bridge_subscribe 默认隐藏（exposure=deferred）", async () => {
+	const h = makeHarness();
+	await h.start();
+	assert.equal(h.tools.get("bridge_reply").exposure, "deferred");
+	assert.equal(h.tools.get("bridge_subscribe").exposure, "deferred");
+});
+
 test("4.2 无订阅不发请求、空轮询不写额外快照", async () => {
 	const h = makeHarness();
 	await h.start();
