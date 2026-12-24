@@ -165,13 +165,15 @@ test("分类：网页无信封评论按 acceptUnenveloped 决定注入或忽略�
 	assert.equal(on.items[0].disposition, "inject");
 	const onText = renderUserMessage({ issueKey: "DEMO-1", items: on.items, includeBackground: false });
 	assert.ok(onText.includes("来自网页的无信封评论"));
+	assert.ok(onText.includes("调用 bridge_reply 工具"), "无信封评论应提示调用 bridge_reply 工具回写");
+	assert.ok(onText.includes("tool_search"), "应提示未加载 bridge_reply 时先搜索工具");
 
 	const off = classifyComments([c("w2", 600, "网页手写")], on.nextCursor, { ...BASE_CTX, acceptUnenveloped: false });
 	assert.equal(off.items[0].disposition, "ignore");
 	assert.equal(off.nextCursor.created, 600);
 });
 
-test("分类与渲染：notice 只通知不注入；task 提示回写、reply 非必要不再回", () => {
+test("分类与渲染：notice 只通知不注入；task/reply 标注类型与回写方式", () => {
 	const notice = formatComment({ msgId: "n1", from: "other", kind: "notice" }, "纯知会");
 	const n = classifyComments([c("n", 10, notice)], { created: -1, idsAtCreated: [] }, BASE_CTX);
 	assert.equal(n.items[0].disposition, "notice");
@@ -181,9 +183,10 @@ test("分类与渲染：notice 只通知不注入；task 提示回写、reply �
 	const reply = formatComment({ msgId: "r1", from: "other", kind: "reply" }, "A 的结果收到了");
 	const { items } = classifyComments([c("t", 20, task), c("r", 30, reply)], n.nextCursor, BASE_CTX);
 	const text = renderUserMessage({ issueKey: "DEMO-9", items, includeBackground: false });
-	assert.ok(text.includes("不要只在终端输出结论"));
-	assert.ok(text.includes("tool_search"), "task 模板应提示未加载 bridge_reply 时先搜索工具");
-	assert.ok(text.includes("非必要不再回复"));
+	assert.ok(text.includes("需要处理并回写结果的任务"));
+	assert.ok(text.includes("tool_search"), "应提示未加载 bridge_reply 时先搜索工具");
+	assert.ok(text.includes("调用 bridge_reply 工具"));
+	assert.ok(text.includes("据此继续推进工作"));
 	assert.ok(text.includes("写回 DEMO-9"));
 });
 

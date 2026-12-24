@@ -104,7 +104,7 @@
 `bridge_reply` 和 `bridge_subscribe` 注册时设置了 **`exposure: "deferred"`**：它们不是常用工具，**默认不声明给模型**（不出现在模型的工具列表、不占初始上下文，也不出现在 codemode 的工具清单里）。
 
 - **想让模型主动使用时**：直接告诉模型用工具搜索找它们，例如「用工具搜索加载 bridge_reply」。`tool_search` 和 codemode 里的 `searchTools()` 都能搜到并激活（激活状态按会话分支记录，重开/分支切换保持一致）。
-- **收到 `task` 自动回信时**：注入指令里附带了一句提示——若模型当前工具列表还没有 `bridge_reply`，先通过工具搜索（`tool_search` 或 `searchTools`）加载它再调用。这样平时模型完全不知道有这两个工具，订阅的 Issue 收到任务时模型也能自助找到回信工具完成闭环。
+- **收到评论需要回信时**：注入文本的「处理要求」附带提示——需要回复时调用 `bridge_reply` 工具；若模型当前工具列表还没有 `bridge_reply`，先通过工具搜索（`tool_search` 或 `searchTools`）加载它再调用。具体的回写约束（只准用 `bridge_reply`，禁止 skill 脚本如 `add_comment.js`、`curl`、直接调接口等其他方式）写在工具加载后的 `promptGuidelines` 里，不重复放在每条注入消息中。这样平时模型完全不知道有这两个工具，收到消息时也能自助找到回信工具完成闭环，避免其他方式绕过信封造成回流。
 
 ### 模型工具
 
@@ -135,6 +135,7 @@
 
 - 新评论以**用户消息**（`pi.sendUserMessage`）注入模型，同一 Issue 同一轮的多条评论会合并成一条消息，按时间先后排列，减少连开多个 turn 的开销。
 - **首次注入带背景**：某订阅 Issue 第一次向模型投递评论时会附带 Issue 标题与描述摘要（截断至 2000 字符）；之后只带评论正文。
+- **回写方式约束**：注入消息只保留「需要回复时调用 `bridge_reply`（缺省写回本 Issue），未加载先搜 `tool_search`/`searchTools`」这一指针及本次评论类型/上下文信息；「禁止用 skill 脚本（如 `add_comment.js`）、`curl`、直接调接口等其他方式」「不要只在终端输出结论」「reply 非必要不再回复」等固定约束写在 `bridge_reply` 的 `promptGuidelines`，工具加载后由系统提示注入，避免每条消息重复。
 - **投递策略**：
   - 会话空闲（`ctx.isIdle()` 为真）：立即触发新 turn。
   - 模型正在执行任务：默认以 `followUp` 排队，等本轮自然结束（没有后续工具调用）后再处理。

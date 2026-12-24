@@ -377,9 +377,10 @@ export function registerBridge(pi: ExtensionAPI, deps: BridgeDeps = {}): BridgeC
 		label: "YouTrack 回信",
 		exposure: "deferred",
 		description:
-			"向 YouTrack Issue 评论区写入回复（自动附加来源标识信封，防止被对端当成自己发出的消息丢弃）。处理来自 YouTrack 的 task 消息后完成后应调用此工具回写结果。",
+			"向 YouTrack Issue 评论区写入回复（自动附加来源标识信封，防止被对端当成自己发出的消息丢弃）。需要向 YouTrack 写入回复或评论时只能用此工具，不要用其他脚本或接口。处理来自 YouTrack 的 task 消息后完成后应调用此工具回写结果。",
 		promptGuidelines: [
 			"当收到的用户消息来自 YouTrack（标记 [YouTrack 消息]）且属于需要处理/答复的 task 时，处理完成后调用 bridge_reply 将结果写回对应 Issue，不要只在终端输出结论。",
+			"需要向 YouTrack 写入任何回复或评论时都只调用 bridge_reply，不要通过 skill 脚本（如 add_comment.js）、curl 或直接调接口等其他方式（绕过信封会被当作网页新评论回流）。",
 			"对端回复的 reply 消息查收后继续推进原任务即可，非必要不要再用 bridge_reply 互相客套。",
 		],
 		parameters: Type.Object({
@@ -513,7 +514,7 @@ export function registerBridge(pi: ExtensionAPI, deps: BridgeDeps = {}): BridgeC
 		pendingReplyIssues.clear(); // 先清空并保证本提醒不再生成 pending，最多提醒一次
 		await Promise.resolve(
 			pi.sendUserMessage(
-				`[YouTrack 桥接提醒] 上一轮处理了来自 ${keys.join("、")} 的 task 消息，但尚未调用 bridge_reply 写回结果。若需要反馈给对端请调用 bridge_reply；若该消息无需回复可忽略本条提醒。`,
+				`[YouTrack 桥接提醒] 上一轮处理了来自 ${keys.join("、")} 的 task 消息，但尚未调用 bridge_reply 写回结果。若需要反馈给对端请调用 bridge_reply 工具（不要用其他脚本或接口方式）；若该消息无需回复可忽略本条提醒。`,
 				{ deliverAs: "followUp" },
 			),
 		);
