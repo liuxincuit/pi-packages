@@ -67,7 +67,7 @@ type Cursor = {
 - **不用本地 `Date.now()` 或本地接收时间做游标**：本地与 YouTrack 服务器可能有时钟偏差，统一用服务端返回的 `created` 比较可免疫时钟漂移。
 - **不只用 `>` 比较 `created`**：同一毫秒可能写入多条评论（尤其是批量或脚本写入），用 `c.created > cursor.created || (c.created === cursor.created && !cursor.idsAtCreated.includes(c.id))` 判新，推进游标时取本批最大 `created` 并收集该毫秒全部已消费评论 ID。
 - **首次订阅初始化**：订阅时调用一次 `getIssue`（拿 `summary`、`description` 摘要供首次注入背景）和评论列表，取现有评论中最大 `created`（及该毫秒所有评论 ID）作为初始游标；若还没有任何评论，游标为 `{ created: -1, idsAtCreated: [] }`。不用本地时间初始化，避免「服务器时钟快/慢导致漏收订阅后第一条」。
-- **拉取与分页**：`api.ts` 用 `GET /api/issues/{key}/comments?fields=id,text,created,author(login)&$top=100&$skip=N` 按 `$skip` 累加循环拉取直到一页返回不足 100 条或达到单轮安全上限（1000 条），不在内存里假设服务端排序，拉到后在本地按 `(created, 字符串id)` 升序排序再过滤游标。若单轮触发安全上限，只处理并推进已取回的部分，剩余部分下一轮继续（游标仍在最后处理位置，不会丢）。这彻底避开原型「固定 `$top=200` 导致超过 200 条后永远拿不到新评论」的缺陷。
+- **拉取与分页**：`api.ts` 用 `GET /api/issues/{key}/comments?fields=id,text,created,author(login)&$top=100&$skip=N` 按 `$skip` 累加循环拉取直到一页返回不足 100 条（另设最大页数保护防接口异常死循环），**分页必须拉到最后一页再过滤游标**——若只在拉到前 1000 条就停止分页，历史评论超过 1000 条的 Issue 会永远漏掉排在末尾的新评论。拉到后本地按 `(created, 字符串id)` 升序排序再过滤游标；单轮「投递处理」的新评论上限默认 1000 条（可调），若超出上限只投递前 1000 条，游标只推进到这 1000 条的最后一条（同毫秒只标记实际投递的 ID），剩余部分下一轮在游标后继续拉取投递。这彻底避开原型「固定 `$top=200` 导致超过 200 条后永远拿不到新评论」的缺陷。
 
 ### 4. 会话状态持久化：append-only 快照 + 倒序取最新
 
